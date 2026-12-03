@@ -18,6 +18,7 @@ Metadata:
           default: "Secrets Manager Configuration"
         Parameters:
           - SecretBaseName
+          - SecretDescription
           - GeneratePassword
           - SecretString
       - Label:
@@ -27,6 +28,8 @@ Metadata:
     ParameterLabels:
       SecretBaseName:
         default: "Secret Base Name"
+      SecretDescription:
+        default: "Secret Description"
       GeneratePassword:
         default: "Generate Password"
       SecretString:
@@ -76,6 +79,14 @@ Parameters:
     ConstraintDescription: "Secret base name may only contain letters, numbers, and /_+=.@- characters"
     Description: "Base name for the Secrets Manager secret (format: ProjectName/Environment/SecretBaseName)"
 
+  SecretDescription:
+    Type: String
+    Default: "Application secret managed by CloudFormation"
+    MinLength: 0
+    MaxLength: 2048
+    ConstraintDescription: "Secret description must be at most 2048 characters"
+    Description: "Description shown on the Secrets Manager secret"
+
   GeneratePassword:
     Type: String
     Default: "false"
@@ -112,9 +123,9 @@ Resources:
     Properties:
       Name: !If
         - HasCiSuffix
-        - !Sub "${ProjectName}/${Environment}/${SecretBaseName}-${CiSuffix}"
-        - !Sub "${ProjectName}/${Environment}/${SecretBaseName}"
-      Description: !Sub "Application secret for ${ProjectName} (${Environment})"
+        - !Sub "${ProjectName}-${SecretBaseName}-${Environment}-${AWS::Region}-${CiSuffix}"
+        - !Sub ${ProjectName}-${SecretBaseName}-${Environment}-${AWS::Region}""
+      Description: !Ref SecretDescription
       SecretString: !If
         - HasSecretString
         - !Ref SecretString

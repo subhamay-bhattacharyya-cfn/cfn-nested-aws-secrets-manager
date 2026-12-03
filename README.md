@@ -40,6 +40,7 @@ Example: `cfn-nested/devl/app-secret`, or `cfn-nested/devl/app-secret-ci42` when
 | `ProjectName` | String | `ztc-etl` | Prefix used in the secret name (lowercase letters, numbers, hyphens) |
 | `Environment` | String | `devl` | Environment used in the secret name |
 | `SecretBaseName` | String | `app-secret` | Base name for the secret |
+| `SecretDescription` | String | `Application secret managed by CloudFormation` | Description shown on the secret (max 2048 characters) |
 | `KmsKey` | String | `""` | Optional KMS key to encrypt the secret: key name (`my-key`, converted to `alias/my-key`), alias (`alias/my-key`), or ARN. Empty uses the AWS managed key |
 | `CiSuffix` | String | `""` | Optional suffix appended to the secret name |
 | `SecretString` | String (`NoEcho`) | `""` | Optional secret value (JSON or plain text). When set, it is stored as-is and no password is generated |
