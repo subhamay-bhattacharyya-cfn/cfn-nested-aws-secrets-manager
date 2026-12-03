@@ -4,50 +4,46 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-This is a **CloudFormation template repository** that provides reusable nested stack templates for deploying S3 buckets with security best practices. Templates follow the nested stack pattern and are designed to be referenced by parent CloudFormation stacks.
+This is a **CloudFormation repository** containing a root template that creates an AWS Secrets Manager secret (`AWS::SecretsManager::Secret`). The template is deployed as a stack by CI, and the CI config is read from `cloudformation/stack-config.json`.
 
 **Key characteristics:**
 
-- Nested CloudFormation templates (referenced via `TemplateURL`)
-- Parameterized bucket naming with account ID, environment, and region
-- S3 security defaults: versioning enabled, public access blocked
-- Optional S3 bucket policy enforcement (encryption, secure transport)
+- Single root template: `cloudformation/template.yaml`
+- Secret name derived from parameters: `{ProjectName}/{Environment}/{SecretBaseName}[-{CiSuffix}]`
+- Optional customer KMS key for encryption (`KmsKey`), otherwise the AWS managed key
+- Secret value is either a caller-supplied `SecretString`, a generated password, or empty
 - Automated semantic versioning and releases
 - AWS OIDC authentication for CI/CD deployments
 
 ## Project Structure
 
 ```text
-templates/
-├── s3-bucket.yaml                # Nested template: S3 bucket creation
-└── s3-bucket-policy.yaml         # Nested template: S3 bucket policy
-
-parameters/
-├── dev.json                       # Parameters for development environment
-├── staging.json                   # Parameters for staging environment
-├── prod.json                      # Parameters for production environment
-├── policy-dev.json                # Bucket policy parameters (development)
-├── policy-staging.json            # Bucket policy parameters (staging)
-└── policy-prod.json               # Bucket policy parameters (production)
+cloudformation/
+├── template.yaml                     # Root template: AWS::SecretsManager::Secret (AppSecret)
+├── parameters.json                   # Parameter values for deployment (no secret values)
+└── stack-config.json                 # Stack name, template file, and parameter file used by CI
 
 .github/workflows/
-├── ci.yaml                        # Validates, deploys, and cleans up templates
-├── release.yaml                   # Semantic release on push to main
-└── create-branch.yaml             # Auto-create feature branches from issues
+├── ci.yaml                           # Loads stack config, validates and deploys cloudformation/**
+├── release.yaml                      # Semantic release on push to main
+├── create-branch.yaml                # Auto-create feature branches from issues
+├── setup-environments.yaml           # Environment setup
+├── claude.yaml                       # Claude Code workflow
+├── claude-code-review.yaml           # Claude Code review workflow
+└── notify.yaml                       # Notifications
 
 scripts/plugins/
-├── release.config.js              # Semantic-release configuration
-└── (other release plugins)        # Custom commit analysis, notes generation
+├── release.config.js                 # Semantic-release configuration
+└── (other release plugins)           # Commit analysis, notes generation, publish, verification
 
 .claude/
-├── settings.json                  # Claude Code workspace settings
-└── settings.local.json            # Local overrides
+└── .skills/                          # Project skill notes
 
 .devcontainer/
-└── devcontainer.json              # Dev container setup (Node.js 20)
+└── devcontainer.json                 # Dev container setup (Node.js 20)
 
-package.json                       # Dependencies: semantic-release, commitizen
-README.md                          # Template documentation and usage examples
+package.json                          # Dependencies: semantic-release, commitizen
+README.md                             # Template documentation and usage
 ```
 
 ## Development Commands
@@ -74,97 +70,89 @@ Select `feat`, `fix`, or `chore` type. Only `feat` and `fix` trigger releases.
 
 ## Key Architecture Concepts
 
-### Nested Stack Pattern
+### Root Stack, Not Nested
 
-This repo provides **nested stack templates** — templates that are referenced from parent/root CloudFormation stacks via `TemplateURL`. The templates are self-contained and export outputs for cross-stack references.
+The template is a root stack. It is not designed to be referenced via `TemplateURL` from another stack. The earlier nested S3 bucket stack has been removed.
 
-- **Parent stack** calls: `AWS::CloudFormation::Stack` with `TemplateURL` pointing to S3
-- **Nested templates** output values via `Outputs` section with `Export`
-- Parent retrieves outputs via `!GetAtt NestedStack.Outputs.OutputKey`
+### Secret Naming Convention
 
-### Bucket Naming Convention
-
-Bucket names follow a deterministic pattern driven by parameters:
-
-```bash
-{ProjectName}-{BucketBaseName}-{AccountId}-{Environment}-{Region}[-{CiSuffix}]
+```text
+{ProjectName}/{Environment}/{SecretBaseName}[-{CiSuffix}]
 ```
 
-Example: `myproject-cfn-bucket-123456789012-devl-us-east-1`
+Example: `cfn-nested/devl/app-secret`, or `cfn-nested/devl/app-secret-ci42` when `CiSuffix=ci42`.
 
-This ensures:
+### Secret Value Modes
 
-- Uniqueness across AWS accounts and regions
-- Environment isolation
-- Consistent naming for infrastructure automation
+| `SecretString` | `GeneratePassword` | Stored value |
+| ---------------- | -------------------- | -------------- |
+| Set | Any | The provided `SecretString` (`GenerateSecretString` is not used) |
+| Empty | `true` | `{"username": "app-user", "password": "<32 random chars>"}` |
+| Empty | `false` (default) | No value; the secret is created empty |
 
-### Parameter-Driven Configuration
+`SecretString` and `GenerateSecretString` are mutually exclusive in CloudFormation, so the template selects one with `Fn::If`.
 
-Both templates accept parameters to support:
+### KMS Key Handling
 
-- **Standalone mode**: Direct bucket name provided
-- **Integrated mode**: Bucket name constructed from project/environment parameters
+`KmsKey` accepts a key name, an alias, or an ARN:
 
-The `s3-bucket-policy.yaml` template checks if `BucketName` is provided; if not, it constructs the name using the same parameters as the bucket template.
+- Empty → `KmsKeyId` is omitted (AWS managed key)
+- Starts with `alias/` or `arn:` → passed through unchanged
+- Otherwise → converted to `alias/<name>`
+
+### Parameter Handling
+
+- `SecretString` is `NoEcho` and must never be committed to `cloudformation/parameters.json`. Pass it at deploy time.
+- `GeneratePassword` defaults to `"false"`.
 
 ## Key Files to Understand
 
-### `templates/s3-bucket.yaml`
+### `cloudformation/template.yaml`
 
-**Purpose:** Creates an S3 bucket with security defaults
+**Purpose:** Creates one secret, `AppSecret`, with the naming, value, and KMS behaviour above.
 
 **Key inputs:**
 
-- `ProjectName` (required): Project prefix
-- `BucketBaseName` (default: `cfn-bucket`): Base name component
-- `environment`: Environment label (devl, stag, prod)
-- `CiSuffix`: Optional suffix for CI/CD unique deployments
+- `ProjectName` (default `ztc-etl`): name prefix, lowercase letters, numbers, hyphens
+- `Environment` (default `devl`): environment segment of the name
+- `SecretBaseName` (default `app-secret`): base name
+- `KmsKey` (default empty): optional KMS key
+- `CiSuffix` (default empty): optional suffix for CI deployments
+- `SecretString` (default empty, `NoEcho`): optional secret value
+- `GeneratePassword` (default `false`): generate a password when `SecretString` is empty
 
 **Key outputs:**
 
-- `S3BucketName`: Bucket name (exported for parent stack)
-- `S3BucketArn`: Bucket ARN
+- `SecretArn`: ARN of the secret
 
-**Features:**
+**Metadata:** `AppSecret` has a `com.aws.cloudformation.Context` block describing its purpose.
 
-- Versioning enabled by default
-- Public access blocking enabled (all 4 options)
-- Conditional naming: different bucket name with/without CI suffix
+### `cloudformation/stack-config.json`
 
-### `templates/s3-bucket-policy.yaml`
+Read by CI to get the stack name, template file, and parameter file. Keys: `stackName`, `templateFile`, `parameterFile`.
 
-**Purpose:** Applies an optional S3 bucket policy for encryption and transport security
+### `cloudformation/parameters.json`
 
-**Key inputs:** Same as bucket template, plus `BucketName` (standalone mode)
-
-**Behavior:**
-
-- If `BucketName` provided (non-empty), use it directly
-- Otherwise, construct name from ProjectName/BucketBaseName/environment/CiSuffix
-- Enforces S3 encryption on PutObject
-- Enforces HTTPS-only transport
+Non-secret parameter values used for deployment.
 
 ### `.github/workflows/ci.yaml`
 
 **Triggered on:**
 
-- Manual workflow_dispatch (anytime)
-- Pull requests (any branch)
-- Pushes to `feature/**` and `bug/**` branches
+- Manual `workflow_dispatch`
+- Pushes to `feature/**` and `bug/**` branches that change `cloudformation/**` or `ci.yaml`
+- Pull requests targeting `main` that change `cloudformation/**`
 
-**Path filter:** Only runs if changes to `templates/`, `parameters/`, or `.github/workflows/ci.yaml`
+**Jobs:**
 
-**Phases:**
-
-1. **Validation:** `aws cloudformation validate-template` on both templates
-2. **Deployment:** Creates CloudFormation stacks in CI environment
-3. **Cleanup:** Destroys stacks (policy stack first, then bucket) for ephemeral testing
+1. **Load Stack Configuration:** reads `cloudformation/stack-config.json` with `jq`
+2. **Deployment:** calls a reusable workflow with the stack name, template file, and parameter file
+3. **Changelog and release:** generates the changelog and creates a release
 
 **Environment setup:**
 
-- Reads config from GitHub environment variables: `AWS_REGION`, `AWS_ACCOUNT_ID`, `OIDC_ROLE_NAME`, `CFN_TEMPLATES_S3_BUCKET`
-- Uses AWS OIDC for keyless authentication via `aws-actions/configure-aws-credentials`
-- Requires GitHub environment `ci` with OIDC trust configured
+- Uses AWS OIDC for keyless authentication
+- Requires GitHub environment `ci` (and `devl`, per `.env/environments.yaml`) with OIDC trust configured
 
 ### `.github/workflows/release.yaml`
 
@@ -187,43 +175,32 @@ The `s3-bucket-policy.yaml` template checks if `BucketName` is provided; if not,
 
 ## Testing & Validation
 
-**Manual template validation:**
+**Lint and validate the template:**
 
 ```bash
-aws cloudformation validate-template --template-body file://templates/s3-bucket.yaml
-aws cloudformation validate-template --template-body file://templates/s3-bucket-policy.yaml
+cfn-lint cloudformation/template.yaml
+aws cloudformation validate-template --template-body file://cloudformation/template.yaml --region us-east-1
 ```
 
 **Manual stack deployment:**
 
 ```bash
-# Deploy bucket to dev environment
 aws cloudformation deploy \
-  --template-file templates/s3-bucket.yaml \
-  --stack-name my-stack-dev \
-  --parameter-overrides file://parameters/dev.json \
-  --region us-east-1
-
-# Deploy policy after bucket is created
-aws cloudformation deploy \
-  --template-file templates/s3-bucket-policy.yaml \
-  --stack-name my-policy-dev \
-  --parameter-overrides file://parameters/policy-dev.json \
+  --template-file cloudformation/template.yaml \
+  --stack-name cfn-nested-aws-secrets-manager-stack \
+  --parameter-overrides ProjectName=cfn-nested Environment=devl KmsKey=SB-KMS \
   --region us-east-1
 ```
 
-The CI workflow (ci.yaml) runs this full cycle automatically on PR, then cleans up.
+To set a secret value, add `SecretString=...` to `--parameter-overrides`. Do not write it to a file in the repo.
 
-## AWS Credentials & Environment Variables
+**Read the secret after deployment:**
 
-**GitHub environment variables required in `ci` environment:**
-
-- `AWS_REGION`: CloudFormation deployment region
-- `AWS_ACCOUNT_ID`: AWS account to deploy into
-- `OIDC_ROLE_NAME`: IAM role name for OIDC trust (uses `arn:aws:iam::{ACCOUNT_ID}:role/{ROLE_NAME}`)
-- `CFN_TEMPLATES_S3_BUCKET`: S3 bucket where templates are stored
-
-**OIDC setup:** The CI workflow uses AWS OIDC for keyless auth. The GitHub OIDC provider must trust the specified role.
+```bash
+aws secretsmanager get-secret-value \
+  --secret-id cfn-nested/devl/app-secret \
+  --query SecretString --output text
+```
 
 ## Conventional Commits & Release Flow
 
@@ -242,14 +219,15 @@ Commit types:
 
 Only commits to `main` trigger releases. Feature branches use this format but releases happen on merge to main.
 
-## When Modifying Templates
+## When Modifying the Template
 
-1. **Edit the template YAML** in `templates/`
-2. **Update parameter files** in `parameters/` if new parameters added
-3. **Test locally** with `aws cloudformation validate-template`
-4. **Create a PR** with conventional commit message (e.g., `feat: add encryption key parameter`)
-5. **CI validates and deploys** to dev environment automatically
-6. **Merge to main** → release workflow creates version tag and GitHub release
+1. **Edit** `cloudformation/template.yaml`
+2. **Update** `cloudformation/parameters.json` if a new parameter needs a non-default, non-secret value
+3. **Lint and validate** with `cfn-lint` and `aws cloudformation validate-template`
+4. **Update README.md** (the "Secrets Manager Stack" section) if parameters, outputs, or behaviour change
+5. **Create a PR** with a conventional commit message (e.g., `feat: add rotation to the app secret`)
+6. **CI validates and deploys** the stack for the branch
+7. **Merge to main** → release workflow creates the version tag and GitHub release
 
 ## Dev Container
 
@@ -263,4 +241,3 @@ Use via VS Code: `code --remote-container-url <repo-url>`
 ## Current Branch
 
 Main branch is the release branch. Feature work branches from here and merges back via PR. Branch naming follows: `{type}/CFN-{issue-number}-{slug}` (e.g., `feature/CFN-42-add-encryption`).
-
