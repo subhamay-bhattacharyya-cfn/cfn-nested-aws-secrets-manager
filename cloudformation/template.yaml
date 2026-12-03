@@ -97,7 +97,7 @@ Parameters:
 
   SecretString:
     Type: String
-    Default: ""
+    Default: '{"key":"value"}'
     NoEcho: true
     Description: "Optional secret value (JSON or plain text). When set, it is stored as-is and no password is generated. Do not commit this value to parameters.json."
 
@@ -124,7 +124,7 @@ Resources:
       Name: !If
         - HasCiSuffix
         - !Sub "${ProjectName}-${SecretBaseName}-${Environment}-${AWS::Region}-${CiSuffix}"
-        - !Sub ${ProjectName}-${SecretBaseName}-${Environment}-${AWS::Region}""
+        - !Sub "${ProjectName}-${SecretBaseName}-${Environment}-${AWS::Region}"
       Description: !Ref SecretDescription
       SecretString: !If
         - HasSecretString

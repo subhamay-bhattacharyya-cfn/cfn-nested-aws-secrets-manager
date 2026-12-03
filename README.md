@@ -43,7 +43,7 @@ Example: `cfn-nested/devl/app-secret`, or `cfn-nested/devl/app-secret-ci42` when
 | `SecretDescription` | String | `Application secret managed by CloudFormation` | Description shown on the secret (max 2048 characters) |
 | `KmsKey` | String | `""` | Optional KMS key to encrypt the secret: key name (`my-key`, converted to `alias/my-key`), alias (`alias/my-key`), or ARN. Empty uses the AWS managed key |
 | `CiSuffix` | String | `""` | Optional suffix appended to the secret name |
-| `SecretString` | String (`NoEcho`) | `""` | Optional secret value (JSON or plain text). When set, it is stored as-is and no password is generated |
+| `SecretString` | String (`NoEcho`) | `{"key":"value"}` | Optional secret value (JSON or plain text). When set, it is stored as-is and no password is generated |
 | `GeneratePassword` | String | `false` | When `true` and `SecretString` is empty, generates a random 32-character password |
 
 ### Secret Value
