@@ -1,4 +1,4 @@
-# cfn-nested-aws-secrets-manager
+# CloudFormation Nested Stack Template : AWS Secret
 
 <!-- Row 1: Status - Most Important -->
 [![Release](https://img.shields.io/github/v/release/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager?label=Release)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/releases)&nbsp;[![Release Workflow](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/actions/workflows/ci.yaml/badge.svg)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/actions/workflows/release.yaml)&nbsp;[![Issues](https://img.shields.io/github/issues/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/issues)&nbsp;[![Last Commit](https://img.shields.io/github/last-commit/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/commits)
