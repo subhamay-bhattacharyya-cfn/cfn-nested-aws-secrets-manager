@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - feature/**
       - bug/**
     paths:
@@ -14,7 +15,6 @@ on:
     branches: [main]
     paths:
       - 'cloudformation/**'
-
 permissions:
   actions: write
   contents: write
