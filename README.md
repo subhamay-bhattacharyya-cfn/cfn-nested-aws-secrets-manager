@@ -1,21 +1,84 @@
 # CloudFormation S3 Template Repository
 
 <!-- Row 1: Status - Most Important -->
-[![Release](https://img.shields.io/github/v/release/subhamay-bhattacharyya/aws-bedrock-faq-chatbot?label=Release)](https://github.com/subhamay-bhattacharyya/aws-bedrock-faq-chatbot/releases)&nbsp;[![Release Workflow](https://github.com/subhamay-bhattacharyya/aws-bedrock-faq-chatbot/actions/workflows/release.yaml/badge.svg)](https://github.com/subhamay-bhattacharyya/aws-bedrock-faq-chatbot/actions/workflows/release.yaml)&nbsp;[![Issues](https://img.shields.io/github/issues/subhamay-bhattacharyya/aws-bedrock-faq-chatbot)](https://github.com/subhamay-bhattacharyya/aws-bedrock-faq-chatbot/issues)&nbsp;[![Last Commit](https://img.shields.io/github/last-commit/subhamay-bhattacharyya/aws-bedrock-faq-chatbot)](https://github.com/subhamay-bhattacharyya/aws-bedrock-faq-chatbot/commits)
+[![Release](https://img.shields.io/github/v/release/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager?label=Release)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/releases)&nbsp;[![Release Workflow](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/actions/workflows/release.yaml/badge.svg)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/actions/workflows/release.yaml)&nbsp;[![Issues](https://img.shields.io/github/issues/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/issues)&nbsp;[![Last Commit](https://img.shields.io/github/last-commit/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/commits)
 
 <!-- Row 2: Code Quality -->
-[![Top Language](https://img.shields.io/badge/Languages-Python%20%7C%20YAML-blue)](https://github.com/subhamay-bhattacharyya/aws-bedrock-faq-chatbot)&nbsp;[![Commits](https://img.shields.io/github/commit-activity/t/subhamay-bhattacharyya/aws-bedrock-faq-chatbot)](https://github.com/subhamay-bhattacharyya/aws-bedrock-faq-chatbot/commits)
+[![Top Language](https://img.shields.io/badge/Languages-Python%20%7C%20YAML-blue)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)&nbsp;[![Commits](https://img.shields.io/github/commit-activity/t/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/commits)
 
 <!-- Row 3: Tech Stack -->
 [![CloudFormation](https://img.shields.io/badge/CloudFormation-IaC-orange?logo=amazonaws&logoColor=white)](https://aws.amazon.com/cloudformation/)&nbsp;[![Built with Claude Code](https://img.shields.io/badge/Built_with-Claude_Code-D97757?logo=anthropic&logoColor=white)](https://claude.ai/)
 
 <!-- Row 4: Repository Info -->
-[![Files](https://img.shields.io/github/directory-file-count/subhamay-bhattacharyya/aws-bedrock-faq-chatbot)](https://github.com/subhamay-bhattacharyya/aws-bedrock-faq-chatbot)&nbsp;[![Repo Size](https://img.shields.io/github/repo-size/subhamay-bhattacharyya/aws-bedrock-faq-chatbot)](https://github.com/subhamay-bhattacharyya/aws-bedrock-faq-chatbot)&nbsp;[![Release Date](https://img.shields.io/github/release-date/subhamay-bhattacharyya/aws-bedrock-faq-chatbot)](https://github.com/subhamay-bhattacharyya/aws-bedrock-faq-chatbot/releases)
+[![Files](https://img.shields.io/github/directory-file-count/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)&nbsp;[![Repo Size](https://img.shields.io/github/repo-size/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)&nbsp;[![Release Date](https://img.shields.io/github/release-date/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager)](https://github.com/subhamay-bhattacharyya-cfn/cfn-nested-aws-secrets-manager/releases)
 
 <!-- Row 5: Custom Metrics -->
-[![Custom Endpoint](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/bsubhamay/52393fb36dc28479957fbb381dda208a/raw/aws-bedrock-faq-chatbot.json)](https://gist.github.com/subhamay-bhattacharyya/52393fb36dc28479957fbb381dda208a)
+[![Custom Endpoint](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/bsubhamay/d23237206d7383a93bae2f46a0bc84df/raw/cfn-nested-aws-secrets-manager.json)](https://gist.github.com/subhamay-bhattacharyya/d23237206d7383a93bae2f46a0bc84df)
 
 ---
+
+## Secrets Manager Stack (`cloudformation/template.yaml`)
+
+A root CloudFormation template that creates an AWS Secrets Manager secret. The secret can hold a value you supply, a generated password, or no value yet.
+
+### Resources
+
+- `AppSecret` (`AWS::SecretsManager::Secret`)
+
+### Secret Name
+
+```text
+{ProjectName}/{Environment}/{SecretBaseName}[-{CiSuffix}]
+```
+
+Example: `cfn-nested/devl/app-secret`, or `cfn-nested/devl/app-secret-ci42` when `CiSuffix` is `ci42`.
+
+### Secret Stack Parameters
+
+| Parameter | Type | Default | Description |
+| ----------- | ------ | --------- | ------------- |
+| `ProjectName` | String | `ztc-etl` | Prefix used in the secret name (lowercase letters, numbers, hyphens) |
+| `Environment` | String | `devl` | Environment used in the secret name |
+| `SecretBaseName` | String | `app-secret` | Base name for the secret |
+| `SecretDescription` | String | `Application secret managed by CloudFormation` | Description shown on the secret (max 2048 characters) |
+| `KmsKey` | String | `""` | Optional KMS key to encrypt the secret: key name (`my-key`, converted to `alias/my-key`), alias (`alias/my-key`), or ARN. Empty uses the AWS managed key |
+| `CiSuffix` | String | `""` | Optional suffix appended to the secret name |
+| `SecretString` | String (`NoEcho`) | `{"key":"value"}` | Optional secret value (JSON or plain text). When set, it is stored as-is and no password is generated |
+| `GeneratePassword` | String | `false` | When `true` and `SecretString` is empty, generates a random 32-character password |
+
+### Secret Value
+
+| `SecretString` | `GeneratePassword` | Stored value |
+| ---------------- | -------------------- | -------------- |
+| Set | Any | The provided `SecretString` |
+| Empty | `true` | `{"username": "app-user", "password": "<random>"}` |
+| Empty | `false` | No value (secret is created empty) |
+
+Do not commit `SecretString` to `cloudformation/parameters.json`. Pass it at deploy time.
+
+### Secret Stack Outputs
+
+- `SecretArn` — ARN of the secret
+
+### Deploy
+
+```bash
+aws cloudformation deploy \
+  --template-file cloudformation/template.yaml \
+  --stack-name cfn-nested-aws-secrets-manager-stack \
+  --parameter-overrides ProjectName=cfn-nested Environment=devl KmsKey=SB-KMS GeneratePassword=true \
+  --region us-east-1
+```
+
+To set your own value, add `SecretString='{"api_key":"..."}'` to `--parameter-overrides`.
+
+### Read the Secret
+
+```bash
+aws secretsmanager get-secret-value \
+  --secret-id cfn-nested/devl/app-secret \
+  --query SecretString --output text
+```
 
 This repository contains nested CloudFormation templates for deploying S3 buckets with security best practices and optional policy enforcement.
 
